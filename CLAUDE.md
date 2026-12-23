@@ -172,15 +172,15 @@ It prints the new path (it must end in `vendor/ESP32-S3-Touch-AMOLED-2.16/exampl
 **The build.** The first one downloads components (needs internet) and takes several minutes: run it with a 10 minute timeout or in the background.
 
 ```sh
-cd ~/waveshare/waveshare-board && . ~/esp/esp-idf/export.sh >/dev/null && idf.py -DBOARD_PROFILE="$PWD/profiles/board" -DORBIT_ALLOW_STAND_IN_FONTS=ON build
+cd ~/waveshare/waveshare-board && . ~/esp/esp-idf/export.sh >/dev/null && idf.py -DBOARD_PROFILE="$PWD/profiles/board" build
 ```
 
-- The two `-D` settings are saved in `build/`, so later builds are just `idf.py build`. To switch profiles, pass `-DBOARD_PROFILE` again.
+- The `-DBOARD_PROFILE` setting is saved in `build/`, so later builds are just `idf.py build`. To switch profiles, pass it again.
 - The image is `build/waveshare_phone.bin` (about 4.5 MB).
 - The configure lines say what it found: `Board profile: .../profiles/board`, `Wi-Fi station: configured ... (password length N)` and `NVR login: configured ...`. "not configured" means the file is missing or a value is empty.
 - Expected warnings, all fine:
   - The image overflows the `ota_0` slot (nothing uses OTA).
-  - `Orbit Duet: ... STAND IN fonts`: the game's score font is Sandy's own and not in this repo, so the score uses another font. `jump.oda or death.oda missing`: the game has no sound effects.
+  - `Orbit Duet: ... STAND IN fonts` (or a stop saying fonts are missing): the fonts in `components/brookesia_app_orbit/fonts/` are gone. Restore them, or build with `-DORBIT_ALLOW_STAND_IN_FONTS=ON` on purpose. `jump.oda or death.oda missing`: the game has no sound effects.
   - The status line `Poker: launcher icon with the plain table`: the felt picture is not in this repo.
   - `invalidate(...) defined but not used` in `esp_brookesia_app_orbit.cpp`, and CMake's notes about `cmake_minimum_required` and `ExternalProject`.
 - Any other error is real; read it from the top.

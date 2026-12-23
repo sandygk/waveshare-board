@@ -2,6 +2,8 @@ set(PROJ_SRC ${CMAKE_CURRENT_LIST_DIR})
 
 file(GLOB_RECURSE PROJ_SRCS_C ${PROJ_SRC}/*.c)
 file(GLOB_RECURSE PROJ_SRCS_CPP ${PROJ_SRC}/*.cpp)
+# The generated fonts in fonts/ are added below, from fonts/ or from media/orbit-duet, never both.
+list(FILTER PROJ_SRCS_C EXCLUDE REGEX "/fonts/[^/]*\\.c$")
 
 # Sandy's own assets from the original game (the Score font, the jump and death sounds) never go in git: they are
 # made by tools/make_orbit_assets.py into media/orbit-duet next to the repo (the folder the videos live in, which is
@@ -16,12 +18,25 @@ set(ORBIT_FONT_NAMES orbit_font_score_69 orbit_font_score_21 orbit_font_score_16
     orbit_font_label_medium_12)
 set(ORBIT_JUMP "${ORBIT_MEDIA}/jump.oda")
 set(ORBIT_DEATH "${ORBIT_MEDIA}/death.oda")
+# The fonts are looked for in this component's fonts/ folder first (they are in the repo), then in media/orbit-duet.
 set(ORBIT_FONTS_MISSING "")
-foreach(name ${ORBIT_FONT_NAMES})
-    if(NOT EXISTS "${ORBIT_MEDIA}/${name}.c")
-        list(APPEND ORBIT_FONTS_MISSING "${name}.c")
+set(ORBIT_FONT_DIR "")
+foreach(dir "${PROJ_SRC}/fonts" "${ORBIT_MEDIA}")
+    set(ORBIT_DIR_MISSING "")
+    foreach(name ${ORBIT_FONT_NAMES})
+        if(NOT EXISTS "${dir}/${name}.c")
+            list(APPEND ORBIT_DIR_MISSING "${name}.c")
+        endif()
+    endforeach()
+    if(NOT ORBIT_DIR_MISSING)
+        set(ORBIT_FONT_DIR "${dir}")
+        break()
     endif()
+    set(ORBIT_FONTS_MISSING ${ORBIT_DIR_MISSING})
 endforeach()
+if(ORBIT_FONT_DIR)
+    set(ORBIT_FONTS_MISSING "")
+endif()
 set(ORBIT_HAVE_SCORE_FONT 0)
 if(ORBIT_FONTS_MISSING)
     # IDF's first pass over the components (CMAKE_BUILD_EARLY_EXPANSION) only collects REQUIRES and does not see
@@ -31,13 +46,13 @@ if(ORBIT_FONTS_MISSING)
         message(WARNING "Orbit Duet: ${ORBIT_FONTS_MISSING} missing from ${ORBIT_MEDIA}: the score and labels use "
                         "STAND IN fonts (ORBIT_ALLOW_STAND_IN_FONTS). Run tools/make_orbit_assets.py.")
     else()
-        message(FATAL_ERROR "Orbit Duet: ${ORBIT_FONTS_MISSING} missing from ${ORBIT_MEDIA}. Run "
+        message(FATAL_ERROR "Orbit Duet: ${ORBIT_FONTS_MISSING} missing from fonts/ and from ${ORBIT_MEDIA}. Run "
                             "tools/make_orbit_assets.py (or build with -DORBIT_ALLOW_STAND_IN_FONTS=ON for stand in "
                             "fonts on purpose).")
     endif()
 else()
     foreach(name ${ORBIT_FONT_NAMES})
-        list(APPEND PROJ_SRCS_C "${ORBIT_MEDIA}/${name}.c")
+        list(APPEND PROJ_SRCS_C "${ORBIT_FONT_DIR}/${name}.c")
     endforeach()
     set(ORBIT_HAVE_SCORE_FONT 1)
 endif()
