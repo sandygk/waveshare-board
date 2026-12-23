@@ -6,7 +6,7 @@ This file is for a Claude Code session on the Mac of the person who owns the boa
 
 - **The board:** a Waveshare ESP32-S3-Touch-AMOLED-2.16. A round cornered 480x480 AMOLED touch screen, three keys on the side, a microSD card slot, a battery connector and one USB-C port. 8 MB PSRAM, 16 MB flash.
 - **The firmware:** this repo. It is built with Espressif's ESP-IDF and runs Espressif's Brookesia phone launcher with our own apps on it, in three folders:
-  - Clocks: Album Clock (photos from the card with a clock), Aerials Clock (aerial videos from the card with a clock), Timer.
+  - Clocks: Album Clock (photos from the card with a clock), Aerials Clock (aerial videos from the card with a clock), Aerials Timer.
   - Games: Poker, Orbit Duet, 4 in a Row.
   - Tools: Cameras (live view of a Lorex NVR's cameras), Flashlight, Settings (Wi-Fi, brightness, volume).
 - **The keys:** the first key (GPIO0, also called BOOT), the middle key (GPIO16, the power key) and the last key (GPIO18). Apps use short presses.
@@ -101,7 +101,7 @@ A profile is the folder `profiles/board/` in the repo (git ignores it). It holds
 | --- | --- | --- |
 | `wifi.local` | The Wi-Fi network the board joins (`SSID`, `PASSWORD`) | yes |
 | `nvr.local` | The Lorex NVR login for the Cameras app (`HOST`, `USERNAME`, `PASSWORD`, ports) | yes |
-| `board.local` | The time zone (`TZ`) and a board name for the log (`BOARD_NAME`) | no |
+| `board.local` | The time zone (`TZ`), a board name for the log (`BOARD_NAME`) and the Cameras app's channel order (`CAMERA_ORDER`, `CAMERA_HIDE`) | no |
 
 `profiles.example/` shows every key with placeholder values.
 
@@ -122,6 +122,8 @@ A profile is the folder `profiles/board/` in the repo (git ignores it). It holds
    | Mountain | `MST7MDT,M3.2.0,M11.1.0` |
    | Arizona | `MST7` |
    | Pacific | `PST8PDT,M3.2.0,M11.1.0` |
+
+   The camera lines (`CAMERA_ORDER`, `CAMERA_HIDE`) start as all 8 NVR channels in number order with none hidden. Change them later if the person wants another order or a camera left out (section 14).
 
 2. **Wi-Fi:** ask the person to open a second Terminal window (the prompts need a real terminal, which your Bash tool is not) and run the line below. It asks for the network name and the password with no echo, twice, and writes `profiles/board/wifi.local` (mode 600). Don't ask for the password in chat.
 
@@ -235,9 +237,35 @@ While a video plays the video goes straight to the panel, so the screenshot is b
 
 ## 12. Photos (Album Clock)
 
-**Photo picker: coming next.** The tool will be `tools/photo_picker/`, started with one command or the `Photo Picker.command` file. It will take a Google Photos export, let the person pick photos, and make the 480x480 JPEGs Album Clock plays.
+The Photo picker picks photos and puts them on the board. Details: [tools/photo_picker/README.md](../tools/photo_picker/README.md).
 
-Until then, what Album Clock needs: baseline JPEGs of exactly 480x480 in `/sdcard/pictures`, named `YYYYMMDD_anything.jpg` so the date shows as the title. Upload one with:
+What it does:
+
+- Point it at a folder of photos.
+- Keep or skip each photo.
+- Drag a photo to move what shows in the 480x480 screen, and zoom in the editor.
+- Pair two portrait photos side by side.
+- Export the board JPEGs.
+- Press **Upload to board** to send them to the card.
+
+Album Clock shows the photos from the card's pictures folder (`/sdcard/pictures`).
+
+How to start it, from the repo root:
+
+```sh
+python3 tools/photo_picker/run.py <folder>
+```
+
+Or double click `tools/photo_picker/Photo Picker.command` in Finder and pick the folder. It opens in the browser; Ctrl C in the Terminal window stops it. Add `--import-zip <zip>` to first add the photos of a Google Photos zip.
+
+Things to know:
+
+- The folder's originals are never changed. The picker keeps its state (picks, thumbnails, the board export) in `<folder>/.photo-picker/`. Delete that folder to start over.
+- iPhone HEIC photos are converted with `sips` (the macOS tool), once.
+- Upload needs the board plugged in over USB and nothing else using the port (such as `idf.py monitor`). It sends only new or changed photos.
+- Removing photos from the card asks first: after an upload it lists photos on the board that are not in the export, and removes them only when the person presses **Remove these from the board** and confirms.
+
+Without the picker, what Album Clock needs: baseline JPEGs of exactly 480x480 in `/sdcard/pictures`, named `YYYYMMDD_anything.jpg` so the date shows as the title. Upload one with:
 
 ```sh
 cd ~/waveshare/waveshare-board && python3 -I tools/sd_upload.py put 20230803_beach.jpg --dest pictures
@@ -272,7 +300,7 @@ The videos are not in this repo and never go in git; they come from Sandy, for p
 - **Several ports:** something else is plugged in over USB serial. Unplug it, or pass the port by hand (`--port` for the Python tools).
 - **No Wi-Fi** (no `WiFi: Connected` in the log, no clock in the status bar): check the build said `Wi-Fi station: configured`; the network must be 2.4 GHz; the name is case sensitive. Run `tools/make_wifi_local.py` again, rebuild, flash. The Settings app can also join another network on the board.
 - **A black Cameras screen or an error on it:** a wrong NVR host or login. Capture the log with `--grep 'Cams|NVR|401'`. `The NVR refused the login (401: unauthorized ...)` means a wrong username or password; no answer at all means a wrong host or the NVR is off the network. Run `tools/make_nvr_local.py --ask --to profiles/board` again, rebuild, flash. Too many wrong logins can lock the NVR account for a while.
-- **The camera order or names look odd:** the Cameras app's channel order and built in names (`components/brookesia_app_cameras/cam_view.hpp`) are Sandy's; it reads the real names from the NVR once it signs in. Changing the order is a code change: ask Sandy.
+- **The camera order or names look odd:** the order comes from `profiles/board/board.local`. `CAMERA_ORDER=` lists the NVR channels (1 to 8) in the order the First and Last keys step through them; channels it leaves out follow in number order. `CAMERA_HIDE=` lists channels never shown (empty: none). Edit the two lines, rebuild and flash; the build prints `Board: cameras in the order ...`. The names come from the NVR once it signs in; the built in names (`components/brookesia_app_cameras/cam_view.hpp`) show only until then.
 - **Out of memory** (`Not enough`, `abort()`, a reboot when an app opens): capture the log while the person opens the app, and read the "PSRAM budget" section of `README.md`. Don't make large allocations each time something opens.
 - **The flash says the image is from another commit:** rebuild (`idf.py build`). If it still lags, run `idf.py reconfigure` and build again.
 - **`git pull` refuses because of `dependencies.lock`:** undo section 8's skip, pull, then run section 8's "once, before the first build" line again:

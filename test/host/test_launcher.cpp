@@ -100,8 +100,29 @@ static void test_folders_for_the_launcher_apps()
     std::vector<Folder> no_games = make_folders({"Settings", "Timer"});
     CHECK(no_games.size() == 2 && no_games[0].group == Group::CLOCKS && no_games[1].group == Group::TOOLS,
           "an empty folder is left out");
-    printf("ok   launcher folders: Clocks (Album Clock, Aerials Clock, Timer), Games (Poker, Orbit Duet, 4 in a Row), "
+    printf("ok   launcher folders: Clocks (Album Clock, Aerials Clock, Aerials Timer), Games (Poker, Orbit Duet, 4 in a Row), "
            "Tools (Cameras, Flashlight, Settings)\n");
+}
+
+// The Timer's launcher label is "Aerials Timer" (Sandy, 2026-12-23); its registry name stays "Timer". Brookesia's
+// getName() is the label, so the places that compare it must use the label too.
+static void test_timer_label_is_aerials_timer()
+{
+    std::string timer = read_file("../../components/brookesia_app_timer/esp_brookesia_app_timer.cpp");
+    CHECK(has(timer, "#define APP_LABEL \"Aerials Timer\""), "the Timer's label is Aerials Timer");
+    CHECK(has(timer, "App(APP_LABEL, &esp_brookesia_app_icon_launcher_timer_112_112"),
+          "the Timer app is created with its label, not its registry name");
+    CHECK(has(timer, "#define APP_NAME \"Timer\""), "the registry name stays Timer");
+    CHECK(!has(timer, "App(APP_NAME,"), "the label never goes back to the registry name Timer");
+    std::string rotate = read_file("../../components/orientation/orientation_filter.hpp");
+    std::string idle = read_file("../../components/screen_idle/screen_idle_logic.hpp");
+    std::string sleep = read_file("../../main/board_sleep.cpp");
+    std::string main_cpp = read_file("../../main/main.cpp");
+    CHECK(has(rotate, "strcmp(app_name, \"Aerials Timer\")") && has(idle, "strcmp(active_app, \"Aerials Timer\")") &&
+              has(sleep, "strcmp(active->getName(), \"Aerials Timer\")") &&
+              has(main_cpp, "strcmp(name, \"Aerials Timer\")"),
+          "orientation, screen_idle, the power off save and main.cpp match the open Timer by its label");
+    printf("ok   Timer label: Aerials Timer (registry name Timer)\n");
 }
 
 /* ---------- moving the highlight ---------- */
@@ -931,7 +952,7 @@ struct AppArt {
 static const AppArt ART[] = {
     {"Photos", "Album Clock", &esp_brookesia_app_icon_launcher_photos_112_112},
     {"Aerials", "Aerials Clock", &esp_brookesia_app_icon_launcher_aerials_112_112},
-    {"Timer", "Timer", &esp_brookesia_app_icon_launcher_timer_112_112},
+    {"Timer", "Aerials Timer", &esp_brookesia_app_icon_launcher_timer_112_112},
     {"Poker", "Poker", &esp_brookesia_app_icon_launcher_poker_112_112},
     {"Orbit Duet", "Orbit Duet", &esp_brookesia_app_icon_launcher_orbit_112_112},
     {"4 in a Row", "4 in a Row", &esp_brookesia_app_icon_launcher_drop_four_112_112},
@@ -1589,6 +1610,7 @@ static void test_render(const char *dir)
 int main(int argc, char **argv)
 {
     test_folders_for_the_launcher_apps();
+    test_timer_label_is_aerials_timer();
     test_launcher_moves_wrap();
     test_middle_opens_a_folder_and_an_app();
     test_folder_ends_leave_the_folder();

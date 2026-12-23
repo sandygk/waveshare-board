@@ -6,7 +6,7 @@ A profile is one folder outside git with one board's own files:
 | --- | --- |
 | `wifi.local` | The Wi-Fi network the board joins (`SSID`, `PASSWORD`). |
 | `nvr.local` | The Lorex NVR login for the Cameras app (`HOST`, `USERNAME`, `PASSWORD`, ports). |
-| `board.local` | The time zone (`TZ`) and an optional board name (`BOARD_NAME`). |
+| `board.local` | The time zone (`TZ`), an optional board name (`BOARD_NAME`) and the Cameras app's channel order (`CAMERA_ORDER`, `CAMERA_HIDE`). |
 | `photos/` | The Photos app's pictures, copied to the card's `/sdcard/pictures`. |
 
 The `.example` files here show every key with placeholder values. None of the real files go in git (`.gitignore` has `profiles/`, `*.local` and `photos/`).

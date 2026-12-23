@@ -1,0 +1,3 @@
+# board.local for test_camera_order: an order that leaves channels out, and two hidden ones.
+CAMERA_ORDER=5,2
+CAMERA_HIDE=3 7

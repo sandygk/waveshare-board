@@ -7,7 +7,7 @@ namespace esp_brookesia::apps {
 // Cameras: one Lorex NVR camera full screen as live MJPEG video, with the camera's name bottom left. Each
 // camera opens filled; a slider on the right edge zooms from the whole picture to 3x (it shows on a touch),
 // one finger pans elsewhere, a double tap or Middle goes back to filled. First and Last are the previous and
-// next camera in Sandy's order (no Kids Room), skipping offline ones. Numbers logged every 5 s ("Cams").
+// next camera in the board's camera order (board.local; no hidden channel), skipping offline ones. Numbers logged every 5 s ("Cams").
 class Cameras: public systems::phone::App {
 public:
     static Cameras *requestInstance(bool use_status_bar = false, bool use_navigation_bar = false);

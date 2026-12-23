@@ -44,7 +44,7 @@ inline bool app_rotates(const char *app_name)
         return false;
     }
     return (strcmp(app_name, "Album Clock") == 0) || (strcmp(app_name, "Aerials Clock") == 0) ||
-           (strcmp(app_name, "Timer") == 0);
+           (strcmp(app_name, "Aerials Timer") == 0);
 }
 
 // The rotation the panel should use. Rotation is decided per app only: a screen that does not turn

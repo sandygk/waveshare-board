@@ -16,6 +16,12 @@ include("${CMAKE_SOURCE_DIR}/cmake/nvr_local.cmake")
 nvr_local_generate_header("${CMAKE_BINARY_DIR}/generated_nvr")
 target_include_directories(${COMPONENT_LIB} PRIVATE "${CMAKE_BINARY_DIR}/generated_nvr")
 
+# The camera order and hidden channels: CAMERA_ORDER= and CAMERA_HIDE= in board.local, into a header in the build
+# folder only (cmake/board_local.cmake; with neither key, the built in order).
+include("${CMAKE_SOURCE_DIR}/cmake/board_local.cmake")
+board_local_generate_camera_header("${CMAKE_BINARY_DIR}/generated_cameras")
+target_include_directories(${COMPONENT_LIB} PRIVATE "${CMAKE_BINARY_DIR}/generated_cameras")
+
 set_source_files_properties(
     ${PROJ_SRCS_CPP}
     PROPERTIES

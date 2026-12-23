@@ -3,3 +3,8 @@
 TZ=EST5EDT,M3.2.0,M11.1.0
 # BOARD_NAME: optional, logged once at boot so a log shows which board it came from.
 BOARD_NAME=Example board
+# CAMERA_ORDER: the Cameras app's NVR channels (1 to 8) in the order the First and Last keys step through them,
+# separated by commas. Channels it leaves out follow in number order. CAMERA_HIDE: channels never shown (empty: none).
+# Leave both out to keep the firmware's built in order; set either one and the other is plain (1 to 8, none hidden).
+CAMERA_ORDER=1,2,3,4,5,6,7,8
+CAMERA_HIDE=

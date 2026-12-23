@@ -5,7 +5,7 @@ CXXFLAGS := -std=c++20 -O2 -Wall -Wextra -Wno-missing-field-initializers -Istubs
 
 .PHONY: test clean poker-sim poker-tally-mock
 
-test: $(BUILD)/test_video_source $(BUILD)/test_player_memory $(BUILD)/test_frame_pool $(BUILD)/test_close_on_home $(BUILD)/test_home_bar $(BUILD)/test_lcd_flush $(BUILD)/test_aerials $(BUILD)/test_orientation $(BUILD)/test_overlay $(BUILD)/test_dither $(BUILD)/test_settings $(BUILD)/test_battery $(BUILD)/test_timer $(BUILD)/test_timer_redraw $(BUILD)/test_chime $(BUILD)/test_pin $(BUILD)/test_wifi $(BUILD)/test_board_profile $(BUILD)/test_screen_idle $(BUILD)/test_sleep $(BUILD)/test_show_gate $(BUILD)/test_photos $(BUILD)/test_analog $(BUILD)/test_seconds_room $(BUILD)/test_favorites $(BUILD)/test_poker $(BUILD)/test_cameras $(BUILD)/test_flashlight $(BUILD)/test_orbit $(BUILD)/test_control_panel $(BUILD)/test_drop_four $(BUILD)/test_launcher $(BUILD)/upload_sim
+test: $(BUILD)/test_video_source $(BUILD)/test_player_memory $(BUILD)/test_frame_pool $(BUILD)/test_close_on_home $(BUILD)/test_home_bar $(BUILD)/test_lcd_flush $(BUILD)/test_aerials $(BUILD)/test_orientation $(BUILD)/test_overlay $(BUILD)/test_dither $(BUILD)/test_settings $(BUILD)/test_battery $(BUILD)/test_timer $(BUILD)/test_timer_redraw $(BUILD)/test_chime $(BUILD)/test_pin $(BUILD)/test_wifi $(BUILD)/test_board_profile $(BUILD)/test_screen_idle $(BUILD)/test_sleep $(BUILD)/test_show_gate $(BUILD)/test_photos $(BUILD)/test_analog $(BUILD)/test_seconds_room $(BUILD)/test_favorites $(BUILD)/test_poker $(BUILD)/test_cameras $(BUILD)/test_camera_order $(BUILD)/test_flashlight $(BUILD)/test_orbit $(BUILD)/test_control_panel $(BUILD)/test_drop_four $(BUILD)/test_launcher $(BUILD)/upload_sim
 	./$(BUILD)/test_player_memory
 	./$(BUILD)/test_frame_pool
 	./$(BUILD)/test_close_on_home
@@ -32,6 +32,7 @@ test: $(BUILD)/test_video_source $(BUILD)/test_player_memory $(BUILD)/test_frame
 	./$(BUILD)/test_sleep
 	./$(BUILD)/test_show_gate
 	./$(BUILD)/test_cameras
+	./$(BUILD)/test_camera_order
 	./$(BUILD)/test_flashlight
 	./$(BUILD)/test_orbit
 	./$(BUILD)/test_control_panel $(BUILD)
@@ -42,6 +43,9 @@ test: $(BUILD)/test_video_source $(BUILD)/test_player_memory $(BUILD)/test_frame
 	python3 -I test_capture_log.py
 	python3 -I test_make_nvr_local.py
 	python3 -I test_make_wifi_local.py
+	python3 -I test_encode_1up.py
+	python3 -I test_sync_brother_repo.py
+	python3 -E -P ../../tools/photo_picker/tests/test_photo_picker.py
 
 CP_DEPS := $(wildcard ../../components/control_panel/*.hpp ../../components/control_panel/*.cpp) ../../main/lcd_flush_frame.hpp ../../main/lcd_flush_copy.hpp ../../main/lcd_io.cpp ../../components/system_volume/volume_level.hpp ../../components/screen_idle/screen_idle_logic.hpp ../../components/screen_idle/screen_idle.cpp ../../components/brookesia_app_flashlight/flashlight_logic.hpp ../../components/brookesia_app_flashlight/esp_brookesia_app_flashlight.cpp ../../main/lcd_flush.cpp ../../main/main.cpp ../../components/brookesia_app_orbit/esp_brookesia_app_orbit.cpp ../../components/brookesia_app_orbit/orbit_audio.cpp ../../components/brookesia_app_poker/esp_brookesia_app_poker.cpp ../../components/brookesia_app_video/video_player.cpp ../../components/brookesia_app_cameras/esp_brookesia_app_cameras.cpp ../../components/brookesia_app_timer/timer_audio.cpp ../../components/brookesia_app_settings/esp_brookesia_app_settings.cpp ../../components/brookesia_app_aerials/esp_brookesia_app_aerials.cpp ../../components/brookesia_app_photos/esp_brookesia_app_photos.cpp
 
@@ -157,8 +161,20 @@ $(BUILD)/test_sleep: test_sleep.cpp ../../components/screen_idle/screen_idle_log
 $(BUILD)/test_show_gate: test_show_gate.cpp ../../components/brookesia_app_video/show_gate.hpp ../../components/screen_idle/screen_idle_logic.hpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) -I../../components/screen_idle -o $@ test_show_gate.cpp
 
-$(BUILD)/test_cameras: test_cameras.cpp ../../components/brookesia_app_cameras/cam_md5.hpp ../../components/brookesia_app_cameras/cam_digest.hpp ../../components/brookesia_app_cameras/cam_http.hpp ../../components/brookesia_app_cameras/cam_view.hpp ../../components/brookesia_app_cameras/cam_live.hpp ../../components/brookesia_app_cameras/cam_spinner.hpp ../../components/brookesia_app_cameras/cam_slider.hpp ../../main/home_bar_rule.hpp | $(BUILD)
-	$(CXX) $(CXXFLAGS) -I../../components/brookesia_app_cameras -I../../main -o $@ test_cameras.cpp
+# camera_config.h as the build makes it: the built in order (no board.local), and camera_override_board.txt's.
+CAMERA_GEN_DEPS := camera_config_gen.cmake ../../cmake/board_local.cmake ../../cmake/board_profile.cmake
+
+$(BUILD)/camera_default/camera_config.h: $(CAMERA_GEN_DEPS) | $(BUILD)
+	cmake -DCMAKE_DIR=../../cmake -DOUT=$(abspath $(BUILD))/camera_default -DBOARD_LOCAL_FILE=$(abspath $(BUILD))/camera_default/no_board.local -P camera_config_gen.cmake > /dev/null
+
+$(BUILD)/camera_override/camera_config.h: $(CAMERA_GEN_DEPS) camera_override_board.txt | $(BUILD)
+	cmake -DCMAKE_DIR=../../cmake -DOUT=$(abspath $(BUILD))/camera_override -DBOARD_LOCAL_FILE=$(abspath camera_override_board.txt) -P camera_config_gen.cmake > /dev/null
+
+$(BUILD)/test_cameras: test_cameras.cpp $(BUILD)/camera_default/camera_config.h ../../components/brookesia_app_cameras/cam_md5.hpp ../../components/brookesia_app_cameras/cam_digest.hpp ../../components/brookesia_app_cameras/cam_http.hpp ../../components/brookesia_app_cameras/cam_view.hpp ../../components/brookesia_app_cameras/cam_live.hpp ../../components/brookesia_app_cameras/cam_spinner.hpp ../../components/brookesia_app_cameras/cam_slider.hpp ../../main/home_bar_rule.hpp | $(BUILD)
+	$(CXX) $(CXXFLAGS) -I../../components/brookesia_app_cameras -I$(BUILD)/camera_default -I../../main -o $@ test_cameras.cpp
+
+$(BUILD)/test_camera_order: test_camera_order.cpp $(BUILD)/camera_override/camera_config.h ../../components/brookesia_app_cameras/cam_view.hpp | $(BUILD)
+	$(CXX) $(CXXFLAGS) -I../../components/brookesia_app_cameras -I$(BUILD)/camera_override -o $@ test_camera_order.cpp
 
 $(BUILD)/test_flashlight: test_flashlight.cpp ../../components/brookesia_app_flashlight/flashlight_logic.hpp ../../components/display_brightness/brightness_level.hpp ../../components/screen_idle/screen_idle_logic.hpp | $(BUILD)
 	$(CXX) $(CXXFLAGS) -I../../components/brookesia_app_flashlight -I../../components/display_brightness -I../../components/screen_idle -o $@ test_flashlight.cpp

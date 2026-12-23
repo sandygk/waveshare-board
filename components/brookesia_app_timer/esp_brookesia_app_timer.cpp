@@ -47,6 +47,7 @@
 #include "esp_brookesia_app_timer.hpp"
 
 #define APP_NAME "Timer"
+#define APP_LABEL "Aerials Timer"
 
 using namespace std;
 using namespace esp_brookesia::apps::timer;
@@ -1318,7 +1319,7 @@ Timer *Timer::requestInstance(bool use_status_bar, bool use_navigation_bar)
 }
 
 Timer::Timer(bool use_status_bar, bool use_navigation_bar):
-    App(APP_NAME, &esp_brookesia_app_icon_launcher_timer_112_112, true, use_status_bar, use_navigation_bar)
+    App(APP_LABEL, &esp_brookesia_app_icon_launcher_timer_112_112, true, use_status_bar, use_navigation_bar)
 {
 }
 

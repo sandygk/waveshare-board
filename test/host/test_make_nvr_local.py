@@ -8,6 +8,7 @@ import getpass
 import importlib.util
 import io
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -82,11 +83,28 @@ def main():
         check("propuser" not in r.stdout and "prop=pass" not in r.stdout, "default run prints no login", r.stdout)
         print("ok   make_nvr_local: the default reads the properties file and writes nvr.local (mode 600)")
 
+        r = run(["--from", props, "--to", dst])
+        check(r.returncode == 0 and read(dst).startswith("HOST=10.1.2.3\nUSERNAME=propuser\n"),
+              "with no --host, the host of the nvr.local it replaces is kept", r.stdout + r.stderr)
+        print("ok   make_nvr_local: with no --host it keeps the host of the nvr.local it replaces")
+
         profile = os.path.join(tmp, "profiles", "brother")
         r = run(["--from", props, "--to", profile])
-        check(r.returncode == 0 and os.path.exists(os.path.join(profile, "nvr.local")),
+        check(r.returncode != 0 and not os.path.exists(os.path.join(profile, "nvr.local")),
+              "no --host and no nvr.local to take it from writes nothing", r.stdout + r.stderr)
+        r = run(["--from", props, "--to", profile, "--host", "10.4.5.6"])
+        check(r.returncode == 0 and read(os.path.join(profile, "nvr.local")).startswith("HOST=10.4.5.6\n"),
               "--to a new profile folder writes <folder>/nvr.local", r.stdout + r.stderr)
-        print("ok   make_nvr_local: --to a profile folder makes it and writes nvr.local in it")
+        addresses = set(re.findall(r"\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", read(TOOL)))
+        check(addresses <= {"192.168.1.100"}, "the tool has no built in NVR address, only the example",
+              repr(sorted(addresses)))
+        print("ok   make_nvr_local: --to a profile folder makes it and writes nvr.local in it; no host, no file")
+
+        mod, asked = load_tool(["", "keptuser", "kept-pass", "kept-pass"])
+        code, out = run_main(mod, ["--ask", "--to", profile])
+        check(code == 0 and read(os.path.join(profile, "nvr.local")).startswith("HOST=10.4.5.6\nUSERNAME=keptuser\n"),
+              "--ask with an empty host answer keeps the existing host", out)
+        check("10.4.5.6" in asked[0], "--ask offers the existing host as the default", repr(asked))
 
         mod, asked = load_tool(["192.168.5.5", "askeduser", "asked-pass", "asked-pass"])
         ask_dst = os.path.join(tmp, "asked")

@@ -3,8 +3,9 @@
 // camera connects. Each camera opens filled. A slider on the right edge (cam_slider.hpp) zooms from the whole
 // picture to 3x: it shows on any touch and hides 3 s after the finger lifts, and a drag that starts in the
 // right strip moves the zoom with the finger. A drag elsewhere pans, a double tap and the Middle key go back
-// to filled. First and Last are the previous and next camera, in Sandy's order, skipping cameras the NVR
-// reports offline. Kids Room (channel 1) is never shown.
+// to filled. First and Last are the previous and next camera, in the board's camera order (board.local's
+// CAMERA_ORDER and CAMERA_HIDE; built in: Sandy's, with Kids Room, channel 1, hidden), skipping cameras the NVR
+// reports offline.
 //
 // Tasks while the app is open:
 //  - cam_net (core 0): waits for Wi-Fi, then plays the NVR's MJPEG stream (cam_live.hpp: the substream,
@@ -363,7 +364,7 @@ bool channel_online(int ch)
     return s.channels.online(ch);
 }
 
-// In Sandy's order (no Kids Room) and online.
+// In the camera order (no hidden channel) and online.
 bool channel_shown(int ch)
 {
     std::lock_guard<std::mutex> g(s.chan_lock);

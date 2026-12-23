@@ -52,6 +52,7 @@ struct Run {
     std::string wifi;
     std::string nvr;
     std::string board;
+    std::string cameras;
     std::string log;
 };
 
@@ -68,6 +69,7 @@ static Run run(const std::string &name, const std::string &args)
     r.wifi = read_file(out / "wifi_config.h");
     r.nvr = read_file(out / "nvr_config.h");
     r.board = read_file(out / "board_config.h");
+    r.cameras = read_file(out / "camera_config.h");
     r.log = read_file(out / "log");
     return r;
 }
@@ -155,6 +157,60 @@ static void test_tz_default_and_override()
     printf("ok   time zone: New York with no board.local or no TZ line, else board.local's; a bad TZ stops the build\n");
 }
 
+// The camera order with board.local's CAMERA_ORDER= and CAMERA_HIDE= (the header lists the shown channels in order).
+static void test_camera_order()
+{
+    Run r = run("cam_default", "");
+    CHECK(r.code == 0, "the readers failed with no board.local:\n%s", r.log.c_str());
+    CHECK(define_of(r.cameras, "CAMERA_ORDER_LIST") == "3, 8, 4, 5, 6, 2, 7" &&
+          define_of(r.cameras, "CAMERA_ORDER_COUNT") == "7",
+          "no board.local: the order is %s, want the built in 3, 8, 4, 5, 6, 2, 7 (channel 1 hidden)",
+          define_of(r.cameras, "CAMERA_ORDER_LIST").c_str());
+
+    write_file(s_root / "board.local", "TZ=PST8PDT,M3.2.0,M11.1.0\nBOARD_NAME=No cameras\n");
+    r = run("cam_no_keys", "");
+    CHECK(define_of(r.cameras, "CAMERA_ORDER_LIST") == "3, 8, 4, 5, 6, 2, 7",
+          "a board.local with no camera keys changed the order to %s", define_of(r.cameras, "CAMERA_ORDER_LIST").c_str());
+
+    write_file(s_root / "board.local", "CAMERA_ORDER=1,2,3,4,5,6,7,8\n");
+    r = run("cam_plain", "");
+    CHECK(define_of(r.cameras, "CAMERA_ORDER_LIST") == "1, 2, 3, 4, 5, 6, 7, 8" &&
+          define_of(r.cameras, "CAMERA_ORDER_COUNT") == "8",
+          "CAMERA_ORDER alone: the order is %s, want all eight with nothing hidden",
+          define_of(r.cameras, "CAMERA_ORDER_LIST").c_str());
+
+    write_file(s_root / "board.local", "CAMERA_HIDE=\n");
+    r = run("cam_hide_none", "");
+    CHECK(define_of(r.cameras, "CAMERA_ORDER_LIST") == "1, 2, 3, 4, 5, 6, 7, 8",
+          "an empty CAMERA_HIDE: the order is %s, want 1 to 8", define_of(r.cameras, "CAMERA_ORDER_LIST").c_str());
+
+    write_file(s_root / "board.local", "CAMERA_ORDER= 6 4\r\nCAMERA_HIDE=2,4\r\n");
+    r = run("cam_mixed", "");
+    CHECK(define_of(r.cameras, "CAMERA_ORDER_LIST") == "6, 1, 3, 5, 7, 8" &&
+          define_of(r.cameras, "CAMERA_ORDER_COUNT") == "6",
+          "spaces, CRLF and a listed channel that is hidden: the order is %s, want 6, 1, 3, 5, 7, 8",
+          define_of(r.cameras, "CAMERA_ORDER_LIST").c_str());
+
+    for (const char *bad : {"CAMERA_ORDER=1,9\n", "CAMERA_ORDER=0\n", "CAMERA_ORDER=3,3\n", "CAMERA_HIDE=x\n",
+                            "CAMERA_HIDE=1,2,3,4,5,6,7,8\n"}) {
+        write_file(s_root / "board.local", bad);
+        r = run("cam_bad", "");
+        CHECK(r.code != 0, "a bad camera setting was taken: %s", bad);
+    }
+    fs::remove(s_root / "board.local");
+
+    r = run("cam_profile", "-DBOARD_PROFILE='" + (s_root / "profile").string() + "'");
+    CHECK(define_of(r.cameras, "CAMERA_ORDER_LIST") == "3, 8, 4, 5, 6, 2, 7",
+          "a profile whose board.local has no camera keys: the order is %s", define_of(r.cameras, "CAMERA_ORDER_LIST").c_str());
+    write_file(s_root / "camprofile" / "board.local", "CAMERA_ORDER=8,7\nCAMERA_HIDE=1\n");
+    r = run("cam_profile_set", "-DBOARD_PROFILE='" + (s_root / "camprofile").string() + "'");
+    CHECK(define_of(r.cameras, "CAMERA_ORDER_LIST") == "8, 7, 2, 3, 4, 5, 6",
+          "the profile's camera keys: the order is %s, want 8, 7, 2, 3, 4, 5, 6",
+          define_of(r.cameras, "CAMERA_ORDER_LIST").c_str());
+    printf("ok   cameras: the built in order with no camera keys, else CAMERA_ORDER then the rest, without "
+           "CAMERA_HIDE; bad channels stop the build\n");
+}
+
 static void test_profile_files_are_read()
 {
     std::string profile = "-DBOARD_PROFILE='" + (s_root / "profile").string() + "'";
@@ -214,6 +270,7 @@ int main(int argc, char **argv)
     test_default_reads_next_to_repo();
     test_tz_default_and_override();
     test_profile_files_are_read();
+    test_camera_order();
     test_main_uses_board_tz(argv[4]);
     if (s_failures) {
         printf("%d check(s) failed\n", s_failures);

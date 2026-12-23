@@ -82,7 +82,7 @@ inline Screen classify(const char *active_app, bool timer_stopped)
     if (strcmp(active_app, "Settings") == 0) {
         return Screen::SETTINGS;
     }
-    if (strcmp(active_app, "Timer") == 0) {
+    if (strcmp(active_app, "Aerials Timer") == 0) {
         return timer_stopped ? Screen::TIMER_STOPPED : Screen::TIMER_BUSY;
     }
     if (strcmp(active_app, "Poker") == 0) {

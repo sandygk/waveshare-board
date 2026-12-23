@@ -215,7 +215,7 @@ static bool has(const std::string &text, const char *what)
 // gives them (their launcher labels, which the app sources set); the launcher and every other app stay upright.
 static void test_which_apps_rotate()
 {
-    CHECK(app_rotates("Album Clock") && app_rotates("Aerials Clock") && app_rotates("Timer"),
+    CHECK(app_rotates("Album Clock") && app_rotates("Aerials Clock") && app_rotates("Aerials Timer"),
           "the two clocks and the Timer turn");
     const char *fixed[] = {"Settings", "Poker", "Orbit Duet", "4 in a Row", "Cameras", "Flashlight", "Video",
                            "Photos", "Aerials", "timer", ""};
@@ -237,7 +237,7 @@ static void test_which_apps_rotate()
 // every other app. An app's lock still wins over both.
 static void test_fixed_screens_stay_normal()
 {
-    const char *turning[] = {"Album Clock", "Aerials Clock", "Timer"};
+    const char *turning[] = {"Album Clock", "Aerials Clock", "Aerials Timer"};
     const char *fixed[] = {"Settings", "Poker", "Orbit Duet", "4 in a Row", "Cameras", "Flashlight", "Video",
                            "Photos", "Aerials", ""};
     for (int r = 0; r < 4; r++) {

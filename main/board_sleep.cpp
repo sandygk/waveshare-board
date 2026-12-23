@@ -345,7 +345,7 @@ void start(phone::Phone *phone, const char *why, bool hibernate)
     }
     base::Manager &manager = phone->getManager();
     base::App *active = manager.getActiveApp();
-    s_has_timer = (active != nullptr) && (strcmp(active->getName(), "Timer") == 0) &&
+    s_has_timer = (active != nullptr) && (strcmp(active->getName(), "Aerials Timer") == 0) &&
                   esp_brookesia::apps::timer_app_snapshot(&s_timer);
     ESP_LOGI(TAG, "Sleep: key resting levels GPIO0 %d, GPIO16 %d, GPIO18 %d", s_resting[0], s_resting[1],
              s_resting[2]);

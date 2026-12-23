@@ -45,8 +45,8 @@ static void test_classify_from_brookesia()
 {
     CHECK(screen_idle::classify(nullptr, false) == Screen::LAUNCHER, "no active app is the launcher");
     CHECK(screen_idle::classify("Settings", false) == Screen::SETTINGS, "Settings");
-    CHECK(screen_idle::classify("Timer", true) == Screen::TIMER_STOPPED, "a set or paused Timer");
-    CHECK(screen_idle::classify("Timer", false) == Screen::TIMER_BUSY, "a running or ringing Timer");
+    CHECK(screen_idle::classify("Aerials Timer", true) == Screen::TIMER_STOPPED, "a set or paused Timer");
+    CHECK(screen_idle::classify("Aerials Timer", false) == Screen::TIMER_BUSY, "a running or ringing Timer");
     CHECK(screen_idle::classify("Aerials", true) == Screen::OTHER, "Aerials is busy whatever the Timer says");
     CHECK(screen_idle::classify("Video", false) == Screen::OTHER, "Video is busy");
     // Brookesia's active app name is the launcher label: "Aerials Clock" and "Album Clock", not the registry

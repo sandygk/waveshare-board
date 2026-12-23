@@ -5,7 +5,8 @@
     python3 -I tools/make_nvr_local.py --ask --to ../profiles/<name>
 
 It reads nvr.username and nvr.password from the properties file and writes HOST, USERNAME, PASSWORD,
-HTTP_PORT and RTSP_PORT lines. With --ask it asks for the host, username and password instead (the username
+HTTP_PORT and RTSP_PORT lines. Without --host it keeps the HOST of the nvr.local it replaces (with --ask, that
+host is the default answer); with neither, --ask asks for it and the properties run stops. With --ask it asks for the host, username and password instead (the username
 and password with no echo, the password twice), so no password is typed on a command line. --to takes a file
 or a board profile folder (nvr.local goes in it). It never prints the username or password, only their
 lengths. The build reads nvr.local through cmake/nvr_local.cmake into build/generated (ignored by git).
@@ -72,6 +73,19 @@ def target_file(dst):
     return dst
 
 
+def existing_host(dst):
+    """The HOST= value of the nvr.local that --to points at, "" when there is no such file or line."""
+    path = os.path.join(dst, "nvr.local") if os.path.isdir(dst) else dst
+    try:
+        with open(path, encoding="utf-8") as f:
+            for line in f:
+                if line.startswith("HOST="):
+                    return line[5:].strip()
+    except OSError:
+        pass
+    return ""
+
+
 def ask(host_default, prompt=input, secret=getpass.getpass):
     """Asks for the host (shown), username and password (not shown, the password twice). None when cancelled."""
     if host_default:
@@ -92,19 +106,23 @@ def main():
     ap.add_argument("--to", dest="dst", default=DEFAULT_TO,
                     help="nvr.local to write, or a board profile folder to write it in")
     ap.add_argument("--host", default=None,
-                    help="the NVR's address on the home network (with --ask, asked when not given)")
+                    help="the NVR's address on the home network (default: the HOST of the nvr.local it replaces)")
     ap.add_argument("--ask", action="store_true",
                     help="ask for the host, username and password (no echo) instead of reading --from")
     args = ap.parse_args()
+    host_default = args.host or existing_host(args.dst)
     if args.ask:
-        answers = ask(args.host or "")
+        answers = ask(host_default)
         if answers is None:
             return 1
         host, user, password = answers
         source = "the answers"
     else:
         props = read_properties(args.src)
-        host = args.host or "192.168.1.100"
+        host = host_default
+        if not host:
+            print("no --host given and no HOST in an existing %s; nothing written" % args.dst)
+            return 1
         user = props.get("nvr.username", "").strip()
         password = props.get("nvr.password", "")
         source = args.src

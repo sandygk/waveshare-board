@@ -135,7 +135,7 @@ static screen_idle::Screen screen_now(void *ctx)
     Phone *phone = (Phone *)ctx;
     systems::base::App *active = phone->getManager().getActiveApp();
     const char *name = (active != nullptr) ? active->getName() : nullptr;
-    bool timer_stopped = (name != nullptr) && (strcmp(name, "Timer") == 0) &&
+    bool timer_stopped = (name != nullptr) && (strcmp(name, "Aerials Timer") == 0) &&
                          esp_brookesia::apps::timer_app_lets_screen_off();
     screen_idle::Screen screen = screen_idle::classify(name, timer_stopped);
     // One line each time the app on screen changes, so the log shows what the idle rules see.

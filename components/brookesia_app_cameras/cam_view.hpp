@@ -6,13 +6,14 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include "camera_config.h"
 
 // The Cameras screen's rules (Sandy's final design, 2026-12-03, the zoom slider 2026-12-04): the video, the
 // camera's name bottom left and, while a finger is on the screen and 3 s after, the zoom slider on the right
 // (cam_slider.hpp). Each camera opens filled (the 704x480 picture fills the 480x480 screen, sides cropped).
 // The slider zooms from the whole picture (fit, black bars above and below) up to 3x the filled view; one
 // finger pans elsewhere; a double tap and the Middle key go back to filled. First and Last are the previous and
-// next camera, in Sandy's order.
+// next camera, in the board's camera order.
 // Pure code, host tested (test/host/test_cameras.cpp).
 namespace cameras {
 
@@ -28,12 +29,15 @@ inline const char *channel_name(int channel)
     return ((channel >= 1) && (channel <= CHANNELS)) ? NAMES[channel - 1] : "?";
 }
 
-// Sandy's order for Prev and Next (wrapping): Living Room, Kitchen, Pool, Driveway, Front Yard, Garage, Side
-// Corridor. Kids Room (channel 1) is not in it and never shows, online or not (Sandy, 2026-12-04).
-constexpr int ORDER_COUNT = 7;
-constexpr int CHANNEL_ORDER[ORDER_COUNT] = {3, 8, 4, 5, 6, 2, 7};
+// The order for Prev and Next (wrapping), from CAMERA_ORDER= and CAMERA_HIDE= in board.local (camera_config.h,
+// made by cmake/board_local.cmake). A hidden channel is not in it and never shows, online or not. With neither key
+// set it is Sandy's: Living Room, Kitchen, Pool, Driveway, Front Yard, Garage, Side Corridor, with Kids Room
+// (channel 1) hidden (Sandy, 2026-12-04).
+constexpr int ORDER_COUNT = CAMERA_ORDER_COUNT;
+constexpr int CHANNEL_ORDER[ORDER_COUNT] = {CAMERA_ORDER_LIST};
+static_assert((ORDER_COUNT >= 1) && (ORDER_COUNT <= CHANNELS), "camera_config.h: 1 to 8 channels");
 
-// The place of channel in Sandy's order, -1 when it is not in it.
+// The place of channel in the order, -1 when it is not in it.
 inline int order_index(int channel)
 {
     for (int i = 0; i < ORDER_COUNT; i++) {
@@ -49,7 +53,7 @@ inline bool listed(int channel)
     return order_index(channel) >= 0;
 }
 
-// The channel step places after channel in Sandy's order (step may be negative), wrapping. A channel not in
+// The channel step places after channel in the order (step may be negative), wrapping. A channel not in
 // the order counts as sitting just before the first one.
 inline int next_channel(int channel, int step)
 {
@@ -96,7 +100,7 @@ inline int parse_channel_titles(const std::string &text, std::string names[CHANN
 
 // Which channels have a camera connected (Sandy, 2026-12-03: an offline camera is left out of Prev and
 // Next, and every open asks again so one that comes back shows up). Unknown counts as online. Only the
-// channels in Sandy's order ever show (shown()).
+// channels in the order ever show (shown()).
 class ChannelSet {
 public:
     void reset()
@@ -119,7 +123,7 @@ public:
         return (channel >= 1) && (channel <= CHANNELS) && !_offline[channel - 1];
     }
 
-    // In Sandy's order and online: a camera the app shows.
+    // In the order and online: a camera the app shows.
     bool shown(int channel) const
     {
         return listed(channel) && online(channel);
