@@ -159,27 +159,30 @@ A profile is the folder `profiles/board/` in the repo (git ignores it). It holds
 
 ## 8. Build
 
-The first build downloads components (needs internet) and takes several minutes: run it with a 10 minute timeout or in the background.
+**Once, before the first build:** `dependencies.lock` pins every component's version, and it holds the full path of `brookesia_core` in the vendor folder, which is different on every Mac (a path that does not exist stops the build with `The "path" field ... does not point to a directory`). Write this Mac's path into it, then tell git to leave that local change alone:
+
+```sh
+cd ~/waveshare/waveshare-board && sed -i '' "s#path: .*/brookesia_core\$#path: $(cd .. && pwd -P)/vendor/ESP32-S3-Touch-AMOLED-2.16/examples/esp-idf/03_esp-brookesia/components/brookesia_core#" dependencies.lock && git update-index --skip-worktree dependencies.lock && grep -n 'path:' dependencies.lock && git status --short
+```
+
+It prints the new path (it must end in `vendor/ESP32-S3-Touch-AMOLED-2.16/examples/esp-idf/03_esp-brookesia/components/brookesia_core`) and then nothing from `git status`. A clean `git status` keeps `-dirty` out of the image's version, so the flash check in section 10 passes.
+
+**The build.** The first one downloads components (needs internet) and takes several minutes: run it with a 10 minute timeout or in the background.
 
 ```sh
 cd ~/waveshare/waveshare-board && . ~/esp/esp-idf/export.sh >/dev/null && idf.py -DBOARD_PROFILE="$PWD/profiles/board" -DORBIT_ALLOW_STAND_IN_FONTS=ON build
 ```
 
 - The two `-D` settings are saved in `build/`, so later builds are just `idf.py build`. To switch profiles, pass `-DBOARD_PROFILE` again.
-- The image is `build/waveshare_phone.bin` (about 5 to 6 MB).
+- The image is `build/waveshare_phone.bin` (about 4.5 MB).
 - The configure lines say what it found: `Board profile: .../profiles/board`, `Wi-Fi station: configured ... (password length N)` and `NVR login: configured ...`. "not configured" means the file is missing or a value is empty.
 - Expected warnings, all fine:
   - The image overflows the `ota_0` slot (nothing uses OTA).
   - `Orbit Duet: ... STAND IN fonts`: the game's score font is Sandy's own and not in this repo, so the score uses another font. `jump.oda or death.oda missing`: the game has no sound effects.
   - The status line `Poker: launcher icon with the plain table`: the felt picture is not in this repo.
+  - `invalidate(...) defined but not used` in `esp_brookesia_app_orbit.cpp`, and CMake's notes about `cmake_minimum_required` and `ExternalProject`.
 - Any other error is real; read it from the top.
-- The first build writes this Mac's path to the vendor folder into `dependencies.lock`. Keep that local change out of git once:
-
-  ```sh
-  git update-index --skip-worktree dependencies.lock
-  ```
-
-  After that `git status --short` must print nothing, so the image's version has no `-dirty` and the flash check in section 10 passes.
+- After the build `git status --short` must still print nothing.
 
 ## 9. Host tests
 
@@ -272,10 +275,10 @@ The videos are not in this repo and never go in git; they come from Sandy, for p
 - **The camera order or names look odd:** the Cameras app's channel order and built in names (`components/brookesia_app_cameras/cam_view.hpp`) are Sandy's; it reads the real names from the NVR once it signs in. Changing the order is a code change: ask Sandy.
 - **Out of memory** (`Not enough`, `abort()`, a reboot when an app opens): capture the log while the person opens the app, and read the "PSRAM budget" section of `README.md`. Don't make large allocations each time something opens.
 - **The flash says the image is from another commit:** rebuild (`idf.py build`). If it still lags, run `idf.py reconfigure` and build again.
-- **`git pull` refuses because of `dependencies.lock`:** undo section 8's skip, pull, then skip again:
+- **`git pull` refuses because of `dependencies.lock`:** undo section 8's skip, pull, then run section 8's "once, before the first build" line again:
 
   ```sh
-  git update-index --no-skip-worktree dependencies.lock && git checkout dependencies.lock && git pull && git update-index --skip-worktree dependencies.lock
+  cd ~/waveshare/waveshare-board && git update-index --no-skip-worktree dependencies.lock && git checkout dependencies.lock && git pull
   ```
 
 - **The build can't find `brookesia_core`:** section 5 was skipped, or the repo is not next to `vendor/`.
