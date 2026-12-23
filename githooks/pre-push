@@ -1,0 +1,32 @@
+#!/bin/bash
+# Refuses a push that would add a board's own files or big build output: any *.local file, profiles/,
+# photos/, build/, managed_components/, media/, backups/, vendor/, video files and files over 50 MB.
+# Turn it on once per clone: git config core.hooksPath githooks
+# Prints which rule tripped and the file names, never a file's contents.
+remote="$1"
+zero=0000000000000000000000000000000000000000
+fail=0
+while read -r lref lsha rref rsha; do
+  [ "$lsha" = "$zero" ] && continue
+  if [ "$rsha" = "$zero" ] || ! git cat-file -e "$rsha" 2>/dev/null; then
+    range=("$lsha" --not "--remotes=$remote")
+  else
+    range=("$rsha..$lsha")
+  fi
+  bad=$(git log --format= --name-only --diff-filter=AMRC "${range[@]}" | sort -u |
+    grep -iE '\.local$|(^|/)(profiles|photos|build|build-[^/]*|managed_components|media|backups|vendor)/|\.(mp4|mov|m4v|mkv|avi|mjpe?g|webm|wmv|flv)$')
+  if [ -n "$bad" ]; then
+    echo "pre-push: refusing $lref, it adds files that must not be pushed:" >&2
+    echo "$bad" | sed 's/^/  /' >&2
+    fail=1
+  fi
+  big=$(git rev-list --objects "${range[@]}" | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' |
+    awk '$1=="blob" && $2>52428800 {print "  " $3 " (" $2 " bytes)"}')
+  if [ -n "$big" ]; then
+    echo "pre-push: refusing $lref, files over 50 MB:" >&2
+    echo "$big" >&2
+    fail=1
+  fi
+done
+[ $fail -eq 0 ] || echo "pre-push: nothing was pushed. Take those files out of the commits (git rm --cached <file>, then a new commit)." >&2
+exit $fail

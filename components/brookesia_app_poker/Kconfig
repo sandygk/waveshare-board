@@ -1,0 +1,12 @@
+menu "Poker"
+
+config POKER_ANIM_TEST
+    bool "Poker: animation test chords"
+    default n
+    help
+        Adds two key chords to Poker for trying the match end animations without winning a match: First and
+        Middle together play the match win from the table as it is, Middle and Last together the match loss.
+        Afterwards the hand in progress comes back; the saved match and the stacks never change. Each run logs
+        its frame rate and frame time. Middle then counts 100 ms late, like First and Last. Off for normal use.
+
+endmenu

@@ -1,0 +1,12 @@
+build/
+sdkconfig.old
+managed_components/
+# Poker's launcher icon made from Sandy's felt picture: kept out of git until the picture may go in the repo.
+components/brookesia_app_poker/assets/poker_icon_felt_112.c
+nvr.local
+
+# Board profiles and their files (profiles.example/ shows them): never in git.
+profiles/
+*.local
+photos/
+build-*/

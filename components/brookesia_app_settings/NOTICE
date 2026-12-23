@@ -1,0 +1,30 @@
+Settings app for the ESP32-S3-Touch-AMOLED-2.16 phone firmware.
+
+Ported from Waveshare's Settings app in
+https://github.com/waveshareteam/ESP32-S3-Touch-AMOLED-2.06
+examples/factory/components/Settings, commit 3de8684cc3b27a8b6aa920157ecf399287528181,
+SPDX-FileCopyrightText: 2023-2025 Espressif Systems (Shanghai) CO LTD,
+licensed under the Apache License, Version 2.0 (see LICENSE in this folder).
+
+Taken from it: the page and list layout and colors (settings_ui.hpp, from ui/SettingsUI.hpp), the
+About page's info rows (from ui/AboutPage.cpp) and the 32 px icons in assets/ (WIFI.c, info.c, arrow.c,
+renamed to settings_icon_*.c). The Display page and its brightness slider (from ui/DisplayPage.cpp, with
+backlights.c) were removed once the control panel had the brightness.
+
+The Wi-Fi page follows the original's WLAN page (ui/WlanPage.cpp): the scan list with a signal icon at
+the right of each network (assets wifi_1.c to wifi_4.c, renamed settings_icon_signal_1.c to _4.c), a check
+mark on the network in use, the spinner while a connect runs, a tap on an open network connecting at once
+and on a secured one opening "Connect to <name>" with an "Enter password..." box and the LVGL keyboard in
+the original's colors, the keyboard's OK and close keys, and the scan and connect done on a background
+task rather than the LVGL task.
+
+Changed: one app with its pages in one screen instead of an app per page; the layout set for the
+480 x 480 panel; only the Wi-Fi and About pages; an Auto rotate switch on the first page; About shows this firmware's version, chip and memory. On the Wi-Fi page: the
+station status rows; no Wi-Fi on/off switch; the list deduped by name, sorted by signal and capped at 20
+(the original showed the first 5 records); a lock on secured networks (assets/settings_icon_lock.c, drawn by
+tools/make_lock_icon.py); a Scan row; the password on its own page with Show, Cancel and Connect buttons
+and a length check; up to 8 networks remembered in NVS (the original kept one, in the Wi-Fi driver's NVS)
+with a Forget button each and the strongest one connected at boot; a wrong password, a network not found or
+a timeout said on the page, and the previous network connected again; no network name or password in the
+log; content kept 32 px from the round corners.
+The launcher icon (assets/settings_icon.svg and its 112 px C file) is new.

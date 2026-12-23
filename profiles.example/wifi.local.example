@@ -1,0 +1,5 @@
+# The Wi-Fi network the board joins at boot. Copy to <profile>/wifi.local and fill in. Never commit it.
+# SSID: the network name, exactly as the router shows it.
+SSID=YourNetworkName
+# PASSWORD: the network password. Leave it empty to build with the built in network off.
+PASSWORD=your-wifi-password

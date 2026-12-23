@@ -1,0 +1,5 @@
+# Settings that differ by board but are not secret. Copy to <profile>/board.local. Never commit it.
+# TZ: the POSIX time zone for the status bar and the Aerials clock (empty or missing: New York, EST5EDT,M3.2.0,M11.1.0).
+TZ=EST5EDT,M3.2.0,M11.1.0
+# BOARD_NAME: optional, logged once at boot so a log shows which board it came from.
+BOARD_NAME=Example board

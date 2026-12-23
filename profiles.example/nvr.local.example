@@ -1,0 +1,12 @@
+# The Lorex NVR login for the Cameras app. Make it with tools/make_nvr_local.py --ask --to <profile> (no echo),
+# or copy to <profile>/nvr.local and fill in. Never commit it.
+# HOST: the NVR's address on the home network.
+HOST=192.168.1.100
+# USERNAME: the NVR user the board signs in as.
+USERNAME=your-nvr-user
+# PASSWORD: that user's password.
+PASSWORD=your-nvr-password
+# HTTP_PORT: the NVR's web port (80 unless it was changed).
+HTTP_PORT=80
+# RTSP_PORT: the NVR's video stream port (554 unless it was changed).
+RTSP_PORT=554
