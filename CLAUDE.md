@@ -38,7 +38,7 @@ cd ~/waveshare/waveshare-board
 git config core.hooksPath githooks
 ```
 
-The repo is private: the person needs access from Sandy, and `gh auth login` (or an SSH key on GitHub) for the clone. The last line turns on `githooks/pre-push`, which refuses a push that adds a `*.local` file, `profiles/`, `photos/`, build output, a video or a file over 50 MB.
+The repo is public: anyone can clone it, with no access from Sandy. The last line turns on `githooks/pre-push`, which refuses a push that adds a `*.local` file, `profiles/`, `photos/`, build output, a video or a file over 50 MB.
 
 ## 4. Install the tools (macOS, once)
 
